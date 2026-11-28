@@ -1,0 +1,5 @@
+# Hand-in output and local development artefacts
+out/
+tools/*.png
+tools/*.jpg
+node_modules/

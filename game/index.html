@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GLITCH ISLES — the sky is deleting itself</title>
+<meta name="description" content="Glitch Isles: a voxel sandbox on three crumbling neon islands over the void. Mine, bridge, anchor the ground and gather twelve data shards.">
+<link rel="stylesheet" href="./ui.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2305070e'/%3E%3Cpath d='M16 4l10 12-10 12L6 16z' fill='none' stroke='%2300f0ff' stroke-width='2'/%3E%3Cpath d='M16 10l5 6-5 6-5-6z' fill='%23ffb000'/%3E%3C/svg%3E">
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.min.js" } }
+</script>
+</head>
+<body>
+<canvas id="game" aria-label="Glitch Isles: a first-person voxel sandbox on three crumbling islands over the void"></canvas>
+
+<div id="hud" class="hud hidden">
+  <div class="hud-lives cyber-panel">
+    <div class="panel-inner">
+      <div class="micro-label">POWER CELLS</div>
+      <div class="lives" id="lives">
+        <span class="life-cell" data-life="0"></span>
+        <span class="life-cell" data-life="1"></span>
+        <span class="life-cell" data-life="2"></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud-integrity">
+    <div class="cyber-panel integrity-panel">
+      <div class="panel-inner">
+        <div class="micro-label">ISLAND<br>INTEGRITY</div>
+        <div class="integrity-bar" id="integrity-bar">
+          <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+          <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+        </div>
+      </div>
+    </div>
+    <div class="integrity-readout">
+      <div class="telemetry" id="integrity-value">100<span class="unit">%</span></div>
+      <div class="clock" id="clock">06:00</div>
+      <div class="micro-label">VOID CLOCK</div>
+    </div>
+  </div>
+
+  <div class="hud-shards cyber-panel">
+    <div class="panel-inner">
+      <div class="shards-head">
+        <span class="micro-label">DATA SHARDS</span>
+        <span class="telemetry" id="shard-count">0<span class="unit">/12</span></span>
+      </div>
+      <div class="shard-pips" id="shard-pips">
+        <span></span><span></span><span></span><span></span><span></span><span></span>
+        <span></span><span></span><span></span><span></span><span></span><span></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud-signal cyber-panel">
+    <div class="panel-inner">
+      <div class="micro-label">SHARD SIGNAL</div>
+      <div class="signal-bars" id="signal-bars">
+        <span></span><span></span><span></span><span></span><span></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud-hotbar">
+    <div class="hotbar-rail" id="hotbar">
+      <div class="slot" data-slot="0">
+        <div class="slot-inner"><span class="slot-key">1</span><span class="slot-icon"></span><span class="slot-count">0</span></div>
+        <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+      </div>
+      <div class="slot" data-slot="1">
+        <div class="slot-inner"><span class="slot-key">2</span><span class="slot-icon"></span><span class="slot-count">0</span></div>
+        <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+      </div>
+      <div class="slot" data-slot="2">
+        <div class="slot-inner"><span class="slot-key">3</span><span class="slot-icon"></span><span class="slot-count">0</span></div>
+        <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+      </div>
+      <div class="slot" data-slot="3">
+        <div class="slot-inner"><span class="slot-key">4</span><span class="slot-icon"></span><span class="slot-count">0</span></div>
+        <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+      </div>
+      <div class="slot" data-slot="4">
+        <div class="slot-inner"><span class="slot-key">5</span><span class="slot-icon"></span><span class="slot-count">0</span></div>
+        <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+      </div>
+    </div>
+  </div>
+
+  <div id="crosshair">
+    <span class="ch-tick ch-top"></span>
+    <span class="ch-tick ch-right"></span>
+    <span class="ch-tick ch-bottom"></span>
+    <span class="ch-tick ch-left"></span>
+    <span class="ch-ring" id="mine-ring"></span>
+  </div>
+
+  <div id="toasts" class="toasts"></div>
+</div>
+
+<div id="screen-title" class="screen title-screen">
+  <div class="title-lockup">
+    <div class="eyebrow"><span class="eyebrow-dot"></span>MAKEFUN // VOXEL PROTOCOL 01</div>
+    <h1 class="game-title" data-text="GLITCH ISLES">GLITCH ISLES</h1>
+    <div class="tagline">THE SKY IS DELETING ITSELF</div>
+    <div class="statline"><span>3 ISLANDS</span><i>•</i><span>12 SHARDS</span><i>•</i><span>SURVIVE THE VOID</span></div>
+    <div class="title-controls">
+      <div class="ctrl"><kbd>WASD</kbd><span>MOVE</span></div>
+      <div class="ctrl"><kbd>MOUSE</kbd><span>LOOK</span></div>
+      <div class="ctrl"><kbd>LMB</kbd><span>MINE</span></div>
+      <div class="ctrl"><kbd>RMB</kbd><span>PLACE</span></div>
+      <div class="ctrl"><kbd>1–5 / WHEEL</kbd><span>BLOCK</span></div>
+      <div class="ctrl"><kbd>SPACE</kbd><span>JUMP</span></div>
+      <div class="ctrl"><kbd>SHIFT</kbd><span>SPRINT</span></div>
+      <div class="ctrl"><kbd>HOLD C</kbd><span>EDGE-CATCH</span></div>
+      <div class="ctrl"><kbd>ESC</kbd><span>PAUSE</span></div>
+      <div class="ctrl"><kbd>M</kbd><span>MUTE</span></div>
+    </div>
+    <button id="btn-start" class="neon-button primary"><span>INITIALIZE RUN</span></button>
+  </div>
+  <div class="title-foot">GLITCH ISLES v1.0 // SECTOR 07 // ANCHORS HOLD WHAT THE VOID TAKES</div>
+</div>
+
+<div id="screen-pause" class="screen hidden">
+  <div class="modal cyber-panel">
+    <div class="panel-inner">
+      <div class="modal-head">
+        <span class="micro-label">RUN SUSPENDED</span>
+        <span class="modal-code">SYS/PAUSE</span>
+      </div>
+      <h2>PAUSED</h2>
+      <div class="modal-actions">
+        <button id="btn-resume" class="neon-button primary"><span>RESUME</span></button>
+        <button id="btn-restart" class="neon-button"><span>RESTART</span></button>
+        <button id="btn-pause-title" class="neon-button"><span>BACK TO TITLE</span></button>
+        <button id="btn-mute" class="neon-button"><span id="mute-label">MUTE: OFF</span></button>
+      </div>
+      <div class="pause-controls">
+        <div class="ctrl"><kbd>WASD</kbd><span>MOVE</span></div>
+        <div class="ctrl"><kbd>LMB</kbd><span>MINE</span></div>
+        <div class="ctrl"><kbd>RMB</kbd><span>PLACE</span></div>
+        <div class="ctrl"><kbd>SPACE</kbd><span>JUMP</span></div>
+        <div class="ctrl"><kbd>SHIFT</kbd><span>SPRINT</span></div>
+        <div class="ctrl"><kbd>HOLD C</kbd><span>EDGE-CATCH</span></div>
+        <div class="ctrl"><kbd>WHEEL</kbd><span>BLOCK</span></div>
+        <div class="ctrl"><kbd>M</kbd><span>MUTE</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="screen-win" class="screen hidden">
+  <div class="modal cyber-panel result-panel win">
+    <div class="panel-inner">
+      <div class="modal-head">
+        <span class="micro-label">SECTOR 07 // STABILIZED</span>
+        <span class="modal-code">12/12 SHARDS</span>
+      </div>
+      <h2 class="result-title">ISLES STABILIZED</h2>
+      <p class="result-copy">The archive is whole. The void keeps the rest.</p>
+      <div class="result-stats">
+        <div><span class="micro-label">TIME USED</span><strong id="win-time">00:00</strong></div>
+        <div><span class="micro-label">INTEGRITY LEFT</span><strong id="win-integrity">0%</strong></div>
+        <div><span class="micro-label">ANCHORS SET</span><strong id="win-anchors">0</strong></div>
+      </div>
+      <div class="modal-actions row">
+        <button id="btn-win-restart" class="neon-button primary"><span>RUN AGAIN</span></button>
+        <button id="btn-win-title" class="neon-button"><span>BACK TO TITLE</span></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="screen-lose" class="screen hidden">
+  <div class="modal cyber-panel result-panel lose">
+    <div class="panel-inner">
+      <div class="modal-head">
+        <span class="micro-label">SECTOR 07 // LOST</span>
+        <span class="modal-code" id="lose-code">INTEGRITY 0%</span>
+      </div>
+      <h2 class="result-title">THE ISLES ARE GONE</h2>
+      <p class="result-copy" id="lose-copy">The last of the ground gave way.</p>
+      <div class="result-stats">
+        <div><span class="micro-label">SHARDS COLLECTED</span><strong id="lose-shards">0 / 12</strong></div>
+        <div><span class="micro-label">TIME SURVIVED</span><strong id="lose-time">00:00</strong></div>
+        <div><span class="micro-label">ANCHORS SET</span><strong id="lose-anchors">0</strong></div>
+      </div>
+      <div class="modal-actions row">
+        <button id="btn-lose-restart" class="neon-button primary"><span>REBOOT RUN</span></button>
+        <button id="btn-lose-title" class="neon-button"><span>BACK TO TITLE</span></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="flash" class="flash"></div>
+<div class="vignette"></div>
+<div class="scanlines"></div>
+
+<script type="module" src="./main.js"></script>
+</body>
+</html>
