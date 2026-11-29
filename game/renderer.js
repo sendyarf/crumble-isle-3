@@ -156,6 +156,9 @@ export class VoxelRenderer {
     const positions = [];
     for (const [key, id] of world.blocks) {
       if (!id) continue;
+      // Landmark voxels (the mech tower and robot wrecks) keep their own materials clean;
+      // the island contours still glow around them.
+      if (world.landmark && world.landmark.has(key)) continue;
       const [x, y, z] = key.split(',').map(Number);
       if (world.solid(x, y + 1, z)) continue;
       if (Math.abs(y) > 12) continue;

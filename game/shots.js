@@ -118,8 +118,8 @@ export class ShotDirector {
     game.screens.showTitle();
     game.titleTime = 11.4;
     this.cameraSpec = {
-      position: [32, 28, 50],
-      target: [0, -2, 1],
+      position: [10, 22, 48],
+      target: [-2, 1, 0],
     };
     const world = game.world;
     // A bridge partway out to the low satellite.
@@ -194,7 +194,7 @@ export class ShotDirector {
     const spot = { x: 9, z: 8 };
     const ground = world.surfaceY(spot.x, spot.z);
     if (ground !== null) game.anchors.place(spot.x, ground + 1, spot.z, world);
-    this.cameraSpec = { position: [17, 7.2, 15.5], target: [9, 0.2, 7] };
+    this.cameraSpec = { position: [19.5, 9.6, 18.5], target: [8, 1.2, 7] };
 
     // ...while the un-anchored edge just outside the ring sheds amber blocks.
     let marked = markEdgeNear(game, 12, 12, 5, { x: 9, z: 8, distance: 5.4 });

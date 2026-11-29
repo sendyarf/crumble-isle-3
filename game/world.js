@@ -65,6 +65,7 @@ export class World {
     this.cores = [];
     this.shards = [];
     this.spawnPad = [];
+    this.landmark = new Set();
     this.generate();
   }
 
@@ -114,6 +115,8 @@ export class World {
     this.buildRuinSilhouettes();
     this.plantGlowTrees();
     this.scatterBoulders();
+    this.buildMainRobotTower();
+    this.buildSatelliteRobotWrecks();
     // Remember the island's untouched shape for integrity and anchor regeneration.
     this.original = new Map(this.blocks);
     this.mainOriginalCount = 0;
@@ -347,6 +350,164 @@ export class World {
         [1, 0, 1], [-1, 0, -1], [0, 1, 0], [1, 1, 0], [-1, 1, 0],
       ];
       for (const [dx, dy, dz] of leaves) this.set(tree.x + dx, topY + dy, tree.z + dz, BLOCK.GLOW_LEAF);
+    }
+  }
+
+  // The landmark: a giant broken mech standing on the main island, 13 blocks tall. It is the
+  // tall tower of the skyline, climbable via a service stair on its back, and protected so the
+  // crumble never deletes the landmark itself. Only blocks the player already knows are used.
+  buildMainRobotTower() {
+    const B = BLOCK;
+    const put = (x, y, z, id) => {
+      if (this.isProtected(x, y, z)) return;
+      this.set(x, y, z, id);
+      this.protect(x, y, z);
+      this.landmark.add(worldKey(x, y, z));
+    };
+
+    // Right leg: intact, with a metal foot and knee band. Left leg: one block shorter and bent
+    // inward at the knee, so the mech reads as damaged rather than posed.
+    for (let x = -3; x <= -2; x++) {
+      for (let z = -3; z <= -2; z++) {
+        put(x, 1, z, B.METAL_PLATE);
+        put(x, 2, z, B.BASALT_ROCK);
+        put(x, 3, z, B.METAL_PLATE);
+        put(x, 4, z, B.BASALT_ROCK);
+      }
+    }
+    for (let x = -7; x <= -6; x++) {
+      for (let z = -3; z <= -2; z++) {
+        put(x, 1, z, B.BASALT_ROCK);
+        put(x, 2, z, B.METAL_PLATE);
+        put(x, 3, z, B.BASALT_ROCK);
+      }
+    }
+    for (let x = -6; x <= -5; x++) {
+      for (let z = -3; z <= -2; z++) put(x, 4, z, B.METAL_PLATE);
+    }
+
+    // Hips, with one plate missing where the bent leg tore away.
+    for (let x = -6; x <= -2; x++) {
+      for (let z = -3; z <= -2; z++) {
+        if (x === -6 && z === -3) continue;
+        put(x, 5, z, B.METAL_PLATE);
+      }
+    }
+
+    // Torso: 4 wide, 3 deep, 4 tall, with a cyan glass core window in the chest plate.
+    for (let y = 6; y <= 9; y++) {
+      for (let x = -6; x <= -3; x++) {
+        for (let z = -4; z <= -2; z++) {
+          if (y === 9 && x === -6 && z === -4) continue; // torn back plate
+          if (y === 6 && x === -3 && z === -4) continue; // battle hole
+          const front = z === -2;
+          const chest = front && (x === -5 || x === -4) && (y === 7 || y === 8);
+          const heart = z === -3 && (x === -5 || x === -4) && (y === 7 || y === 8);
+          // Armour plating on the chest, dark basalt casing everywhere else, with the glowing
+          // heart between them: the torso reads as a machine rather than a wall.
+          put(x, y, z, chest ? B.GLASS : heart ? B.GLOW_LEAF : front ? B.METAL_PLATE : B.BASALT_ROCK);
+        }
+      }
+    }
+    // Glowing "moss" growing out of the battle damage.
+    put(-6, 8, -3, B.GLOW_LEAF);
+    put(-3, 9, -3, B.GLOW_LEAF);
+
+    // Shoulder pads. The left one is cracked: one plate torn away and a plate offset upward.
+    for (let x = -8; x <= -7; x++) {
+      for (let z = -4; z <= -2; z++) {
+        if (x === -8 && z === -4) continue;
+        put(x, 9, z, B.METAL_PLATE);
+      }
+    }
+    put(-8, 10, -3, B.METAL_PLATE);
+    for (let x = -2; x <= -1; x++) {
+      for (let z = -4; z <= -2; z++) put(x, 9, z, B.METAL_PLATE);
+    }
+
+    // Left arm is torn off at the shoulder: a hanging stump and a snapped cable.
+    put(-9, 8, -3, B.METAL_PLATE);
+    put(-9, 8, -2, B.METAL_PLATE);
+    put(-9, 7, -3, B.DARK_WOOD);
+
+    // Right arm is raised and bent at the elbow, a thick fist up beside the head.
+    for (let y = 8; y <= 9; y++) {
+      put(0, y, -3, B.METAL_PLATE);
+      put(0, y, -2, B.METAL_PLATE);
+      put(1, y, -3, B.METAL_PLATE);
+      put(1, y, -2, B.METAL_PLATE);
+    }
+    for (let x = 0; x <= 1; x++) {
+      put(x, 10, -3, B.BASALT_ROCK);
+      put(x, 10, -2, x === 1 ? B.GLOW_LEAF : B.BASALT_ROCK);
+      put(x, 11, -3, B.BASALT_ROCK);
+      put(x, 11, -2, B.BASALT_ROCK);
+      put(x, 12, -3, B.METAL_PLATE);
+      put(x, 12, -2, B.METAL_PLATE);
+    }
+
+    // Head: 2x2x2 with a single cyan glass eye and an antenna whose tip is the beacon.
+    for (let y = 10; y <= 11; y++) {
+      for (let x = -5; x <= -4; x++) {
+        for (let z = -3; z <= -2; z++) put(x, y, z, z === -2 ? B.METAL_PLATE : B.BASALT_ROCK);
+      }
+    }
+    put(-5, 11, -2, B.BASALT_ROCK);   // dark socket
+    put(-4, 11, -2, B.GLASS);         // the one glowing cyan eye
+    put(-4, 11, -3, B.GLOW_LEAF);     // spark leaking from the skull
+    put(-5, 12, -3, B.DARK_WOOD);
+    put(-5, 13, -3, B.GLOW_LEAF);
+
+    // Climbable service stair up the back: eight 1-block steps, each capped in metal.
+    for (let i = 1; i <= 8; i++) {
+      for (let y = 1; y <= i; y++) put(-i, y, -5, y === i ? B.METAL_PLATE : B.BASALT_ROCK);
+    }
+    // Landing at the top of the stair, in the gap where the cracked shoulder plate is missing,
+    // plus a guard post so nobody walks straight off the top step.
+    put(-8, 8, -4, B.METAL_PLATE);
+    put(-9, 9, -5, B.METAL_PLATE);
+    put(-9, 10, -5, B.METAL_PLATE);
+    // A small catwalk from the shoulder to the top of the head.
+    put(-6, 10, -4, B.METAL_PLATE);
+    put(-6, 10, -3, B.METAL_PLATE);
+    put(-7, 10, -4, B.METAL_PLATE);
+    put(-7, 10, -3, B.METAL_PLATE);
+
+    // The fallen arm lies broken on the ground beside the tower.
+    put(-9, 1, -1, B.METAL_PLATE);
+    put(-10, 1, -1, B.BASALT_ROCK);
+    put(-11, 1, -1, B.METAL_PLATE);
+    put(-11, 1, -2, B.METAL_PLATE);
+    put(-10, 2, -1, B.GLOW_LEAF);
+  }
+
+  // Tiny robot wrecks on the satellites: ground props that echo the tower without any gameplay.
+  buildSatelliteRobotWrecks() {
+    const B = BLOCK;
+    const wrecks = [
+      { island: 'high', x: -25, z: -19 },
+      { island: 'low', x: 24, z: 24 },
+    ];
+    for (const wreck of wrecks) {
+      const island = ISLANDS[wreck.island];
+      const base = island.top;
+      if (this.surfaceY(wreck.x, wreck.z) !== base) continue;
+      const put = (dx, dy, dz, id) => {
+        const x = wreck.x + dx;
+        const y = base + dy;
+        const z = wreck.z + dz;
+        if (this.isProtected(x, y, z)) return;
+        this.set(x, y, z, id);
+        this.protect(x, y, z);
+        this.landmark.add(worldKey(x, y, z));
+      };
+      put(0, 1, 0, B.METAL_PLATE);              // foot
+      put(0, 2, 0, B.METAL_PLATE);              // torso
+      put(1, 2, 0, B.BASALT_ROCK);              // cracked side
+      put(-1, 2, 0, B.METAL_PLATE);             // the one arm
+      put(0, 3, 0, B.BASALT_ROCK);              // head
+      put(0, 3, 1, B.DARK_WOOD);                // dark eye facing out
+      put(-2, 1, 0, B.METAL_PLATE);             // broken forearm on the ground
     }
   }
 

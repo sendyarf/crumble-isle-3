@@ -54,6 +54,72 @@ export function makeGlowSprite(color = 0x00f0ff, scale = 2, opacity = 0.8) {
   return sprite;
 }
 
+// Decorative patrol drones: four tiny rotor craft circling the isles with blinking cyan/amber
+// nav lights. Scene-only, so they never touch the voxel map, collision, HUD or gameplay.
+// Geometry and materials are created once and shared; update() allocates nothing.
+const DRONE_ORBITS = [
+  { cx: 0, cz: 0, radius: 18.5, height: 7.0, speed: 0.17, phase: 0.6, bob: 0.8 },
+  { cx: 0, cz: 0, radius: 24, height: 13.5, speed: -0.12, phase: 2.5, bob: 1.1 },
+  { cx: -28, cz: -23, radius: 10.5, height: 14.5, speed: 0.21, phase: 4.0, bob: 0.7 },
+  { cx: 27, cz: 20, radius: 11.5, height: -1.0, speed: 0.18, phase: 5.2, bob: 0.9 },
+];
+
+export class PatrolDrones {
+  constructor(scene) {
+    this.scene = scene;
+    this.group = new THREE.Group();
+    scene.add(this.group);
+
+    this.bodyGeometry = new THREE.BoxGeometry(0.62, 0.26, 0.78);
+    this.bellyGeometry = new THREE.BoxGeometry(0.4, 0.05, 0.5);
+    this.rotorGeometry = new THREE.CylinderGeometry(0.42, 0.42, 0.035, 16);
+    this.lightGeometry = new THREE.BoxGeometry(0.14, 0.09, 0.14);
+    this.bodyMaterial = new THREE.MeshBasicMaterial({ color: 0x1a2530 });
+    this.trimMaterial = new THREE.MeshBasicMaterial({ color: 0x00f0ff });
+    this.rotorMaterial = new THREE.MeshBasicMaterial({
+      color: 0x9ffcff, transparent: true, opacity: 0.4,
+      blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+    });
+
+    this.drones = DRONE_ORBITS.map((orbit) => {
+      const drone = new THREE.Group();
+      drone.add(new THREE.Mesh(this.bodyGeometry, this.bodyMaterial));
+      const belly = new THREE.Mesh(this.bellyGeometry, this.trimMaterial);
+      belly.position.y = -0.14;
+      drone.add(belly);
+      const rotor = new THREE.Mesh(this.rotorGeometry, this.rotorMaterial);
+      rotor.position.y = 0.17;
+      drone.add(rotor);
+      const lightMaterial = new THREE.MeshBasicMaterial({ color: 0x00f0ff });
+      const light = new THREE.Mesh(this.lightGeometry, lightMaterial);
+      light.position.set(0, 0.05, 0.45);
+      drone.add(light);
+      const glow = makeGlowSprite(0x00f0ff, 1.5, 0.7);
+      glow.position.copy(light.position);
+      drone.add(glow);
+      this.group.add(drone);
+      return { drone, rotor, lightMaterial, glow, ...orbit };
+    });
+  }
+
+  update(dt, time) {
+    for (const drone of this.drones) {
+      const angle = drone.phase + time * drone.speed;
+      drone.drone.position.set(
+        drone.cx + Math.cos(angle) * drone.radius,
+        drone.height + Math.sin(time * 0.6 + drone.phase) * drone.bob,
+        drone.cz + Math.sin(angle) * drone.radius,
+      );
+      drone.drone.rotation.y = -angle;
+      drone.rotor.rotation.y += dt * 24;
+      const blink = Math.sin(time * 2.6 + drone.phase * 3) > 0;
+      drone.lightMaterial.color.setHex(blink ? 0x00f0ff : 0xffb000);
+      drone.glow.material.color.setHex(blink ? 0x00f0ff : 0xffb000);
+      drone.glow.material.opacity = blink ? 0.75 : 0.3;
+    }
+  }
+}
+
 const MAX_PARTICLES = 700;
 
 export class ParticleField {

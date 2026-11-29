@@ -14,7 +14,7 @@ import { Hud } from './hud.js';
 import { Screens } from './screens.js';
 import { Synth } from './audio.js';
 import { SkyEnvironment } from './sky.js';
-import { ParticleField } from './effects.js';
+import { ParticleField, PatrolDrones } from './effects.js';
 import { ShotDirector } from './shots.js';
 
 const REACH = 5;
@@ -42,6 +42,7 @@ class Game {
     this.canvas = document.getElementById('game');
     this.renderer = new VoxelRenderer(this.canvas);
     this.effects = new ParticleField(this.renderer.scene);
+    this.drones = new PatrolDrones(this.renderer.scene);
     this.sky = new SkyEnvironment(this.renderer.scene);
     this.audio = new Synth();
     this.hud = new Hud();
@@ -551,6 +552,7 @@ class Game {
 
     this.renderer.animateWarnings(this.time);
     this.sky.update(dt, this.renderer.camera);
+    this.drones.update(dt, this.time);
     this.effects.update(dt);
 
     // Camera: title orbit, shot override, or first-person.
@@ -597,6 +599,7 @@ class Game {
         collected: this.world?.shards.filter((shard) => shard.collected).length ?? 0,
         warnings: this.crumble?.warnings.size ?? 0,
         target: this.getTarget(),
+        onGround: this.player.onGround,
         locked: this.input.locked,
       }),
       look: (yaw, pitch) => {
